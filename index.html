@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>겨울 초성 맞추기</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Jua", "Malgun Gothic", sans-serif;
+    background: linear-gradient(#e6f4ff, #c9e4fb); color: #1f3b5c;
+    display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+    padding: 16px; user-select: none; -webkit-user-select: none;
+  }
+  h1 { margin: 4px 0 8px; font-size: 28px; }
+  .chosung {
+    font-size: min(72px, 10vw); letter-spacing: min(18px, 2vw); white-space: nowrap; font-weight: bold; color: #1e6fbf;
+    background: #fff; border-radius: 24px; padding: 8px min(32px, 4vw); margin: 8px 0;
+    box-shadow: 0 4px 0 #a9cdee; max-width: 92vw; text-align: center;
+  }
+  .hint { font-size: 18px; margin-bottom: 8px; }
+  #pad {
+    background: #fff; border: 4px dashed #7fb6e6; border-radius: 20px;
+    touch-action: none; width: min(92vw, 720px); height: 260px; cursor: crosshair;
+  }
+  .btns { display: flex; gap: 12px; margin: 14px 0; flex-wrap: wrap; justify-content: center; }
+  button {
+    font-size: 22px; padding: 12px 26px; border: none; border-radius: 16px;
+    cursor: pointer; font-family: inherit; box-shadow: 0 4px 0 rgba(0,0,0,.15);
+  }
+  #checkBtn { background: #2e9e6b; color: #fff; }
+  #clearBtn { background: #dcebf8; color: #1f3b5c; }
+  #nextBtn  { background: #3b82c4; color: #fff; }
+  #fsBtn {
+    position: fixed; top: 12px; right: 12px; z-index: 10;
+    font-size: 18px; padding: 8px 16px; background: #4a6a8c; color: #fff;
+  }
+  #result {
+    width: min(92vw, 720px); background: #fff; border-radius: 20px; padding: 16px 20px;
+    font-size: 20px; min-height: 80px; text-align: center;
+  }
+  .ok { color: #2e9e6b; font-size: 34px; font-weight: bold; }
+  .no { color: #d9485f; font-size: 30px; font-weight: bold; }
+  .desc { margin-top: 10px; font-size: 22px; line-height: 1.5; }
+  .match { display: flex; justify-content: center; gap: 40px; font-size: 24px; margin-bottom: 8px; }
+  .match b { font-size: 30px; }
+  .snow { position: fixed; top: -20px; color: #fff; pointer-events: none; z-index: 0;
+    text-shadow: 0 0 4px rgba(120,170,220,.6); animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+  body > *:not(.snow) { position: relative; z-index: 1; }
+  #fsBtn { position: fixed; }
+  @media (max-width: 520px) { body { padding-top: 60px; } }
+</style>
+</head>
+<body>
+  <button id="fsBtn">전체화면</button>
+  <h1>⛄ 겨울 초성 맞추기</h1>
+  <div class="chosung" id="chosung"></div>
+  <div class="hint">아래 칸에 정답 낱말을 써 보세요!</div>
+  <canvas id="pad"></canvas>
+  <div class="btns">
+    <button id="clearBtn">🧽 지우기</button>
+    <button id="checkBtn">✅ 확인하기</button>
+    <button id="nextBtn">➡️ 다음 문제</button>
+  </div>
+  <div id="result">글씨를 쓰고 ‘확인하기’를 눌러 주세요.</div>
+
+<script>
+// ===== 겨울 낱말 목록 (낱말 / 설명) =====
+const WORDS = [
+  ["썰매", "눈 위에서 미끄러지며 타는 놀이 기구예요. 언덕에서 타면 쌩쌩 신나요."],
+  ["눈사람", "눈을 동글동글 굴려서 만든 사람이에요. 당근 코와 단추 눈을 붙여 줘요."],
+  ["눈싸움", "눈을 뭉쳐서 친구들과 서로 던지며 노는 겨울 놀이예요."],
+  ["유자차", "노란 유자로 만든 따뜻한 차예요. 새콤달콤하고 감기에 좋아요."],
+  ["귤", "겨울에 많이 먹는 주황색 과일이에요. 껍질을 손으로 쉽게 깔 수 있어요."],
+  ["루돌프", "빨간 코를 가진 사슴이에요. 산타할아버지의 썰매를 끌어요."],
+  ["붕어빵", "물고기 모양의 따끈한 빵이에요. 안에 달콤한 팥이 들어 있어요."],
+  ["산타할아버지", "크리스마스에 착한 어린이들에게 선물을 주는 하얀 수염의 할아버지예요."],
+  ["목도리", "추운 날 목에 둘러서 따뜻하게 해 주는 길쭉한 옷이에요."],
+  ["고드름", "처마 끝에 거꾸로 매달린 뾰족한 얼음이에요. 물이 똑똑 떨어지다 얼어서 생겨요."]
+];
+
+// ===== 초성 뽑기 =====
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+function toChosung(word) {
+  return [...word].map(ch => {
+    const c = ch.charCodeAt(0) - 0xAC00;
+    return (c >= 0 && c <= 11171) ? CHO[Math.floor(c / 588)] : ch;
+  }).join("");
+}
+
+// 받침이 있으면 "이었어요", 없으면 "였어요"
+function hasBatchim(word) {
+  const c = word.charCodeAt(word.length - 1) - 0xAC00;
+  return c >= 0 && c <= 11171 && c % 28 !== 0;
+}
+
+// 무작위 순서: 모든 낱말이 한 번씩 나온 뒤 다시 섞어요
+let order = [], idx = 0;
+function shuffle() {
+  const last = order.length ? order[order.length - 1] : -1;
+  order = WORDS.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  if (order[0] === last && order.length > 1) [order[0], order[1]] = [order[1], order[0]];
+}
+function nextWord() {
+  if (!order.length) shuffle();
+  idx = order.shift();
+}
+function showQuestion() {
+  document.getElementById("chosung").textContent = toChosung(WORDS[idx][0]);
+  clearPad();
+  document.getElementById("result").textContent = "글씨를 쓰고 ‘확인하기’를 눌러 주세요.";
+}
+
+// ===== 손글씨 캔버스 =====
+const pad = document.getElementById("pad");
+const ctx = pad.getContext("2d");
+let strokes = [], cur = null, startTime = 0;
+
+function resizePad() {
+  const r = pad.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  pad.width = r.width * dpr; pad.height = r.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineWidth = 8; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#333";
+  redraw();
+}
+function redraw() {
+  ctx.clearRect(0, 0, pad.width, pad.height);
+  for (const s of strokes) {
+    ctx.beginPath();
+    s[0].forEach((x, i) => i ? ctx.lineTo(x, s[1][i]) : ctx.moveTo(x, s[1][i]));
+    ctx.stroke();
+  }
+}
+function pos(e) { const r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+
+pad.addEventListener("pointerdown", e => {
+  pad.setPointerCapture(e.pointerId);
+  if (!startTime) startTime = Date.now();
+  const [x, y] = pos(e);
+  cur = [[x], [y], [Date.now() - startTime]];
+  strokes.push(cur);
+});
+pad.addEventListener("pointermove", e => {
+  if (!cur) return;
+  const [x, y] = pos(e);
+  cur[0].push(x); cur[1].push(y); cur[2].push(Date.now() - startTime);
+  const n = cur[0].length;
+  ctx.beginPath(); ctx.moveTo(cur[0][n-2], cur[1][n-2]); ctx.lineTo(x, y); ctx.stroke();
+});
+["pointerup", "pointercancel"].forEach(t => pad.addEventListener(t, () => cur = null));
+
+function clearPad() { strokes = []; startTime = 0; redraw(); }
+
+// ===== 손글씨 인식 (Google 손글씨 인식) =====
+async function recognize() {
+  const r = pad.getBoundingClientRect();
+  const body = {
+    options: "enable_pre_space",
+    requests: [{
+      writing_guide: { writing_area_width: Math.round(r.width), writing_area_height: Math.round(r.height) },
+      ink: strokes.map(s => [s[0].map(Math.round), s[1].map(Math.round), s[2]]),
+      language: "ko"
+    }]
+  };
+  const res = await fetch("https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (data[0] !== "SUCCESS") throw new Error("인식 실패");
+  return data[1][0][1]; // 후보 낱말 배열
+}
+
+document.getElementById("checkBtn").onclick = async () => {
+  const out = document.getElementById("result");
+  if (!strokes.length) { out.textContent = "먼저 글씨를 써 주세요!"; return; }
+  out.textContent = "읽는 중이에요...";
+  try {
+    const cands = (await recognize()).map(c => c.replace(/\s/g, ""));
+    const [answer, desc] = WORDS[idx];
+    const correct = cands.includes(answer);
+    const mine = correct ? answer : (cands[0] || "?");
+    out.innerHTML =
+      `<div class="match"><div>정답 <b>${answer}</b></div><div>내 답 <b>${mine}</b></div></div>` +
+      (correct
+        ? `<div class="ok">정답이에요! 참 잘했어요</div>`
+        : `<div class="no">아쉬워요! 정답은 ${answer}${hasBatchim(answer) ? "이었어요" : "였어요"}</div>`) +
+      `<div class="desc"><b>${answer}</b> : ${desc}</div>`;
+  } catch (err) {
+    out.innerHTML = `<div class="no">글씨를 읽지 못했어요</div><div class="desc">인터넷 연결을 확인해 주세요.</div>`;
+  }
+};
+document.getElementById("clearBtn").onclick = clearPad;
+document.getElementById("nextBtn").onclick = () => { nextWord(); showQuestion(); };
+
+// 전체화면
+const fsBtn = document.getElementById("fsBtn");
+fsBtn.onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  else document.exitFullscreen();
+};
+document.addEventListener("fullscreenchange", () => {
+  fsBtn.textContent = document.fullscreenElement ? "전체화면 끄기" : "전체화면";
+  setTimeout(resizePad, 100);
+});
+
+// 눈 내리는 배경
+for (let i = 0; i < 24; i++) {
+  const s = document.createElement("div");
+  s.className = "snow"; s.textContent = "❄";
+  s.style.left = Math.random() * 100 + "vw";
+  s.style.fontSize = 10 + Math.random() * 16 + "px";
+  s.style.opacity = 0.5 + Math.random() * 0.5;
+  s.style.animationDuration = 8 + Math.random() * 10 + "s";
+  s.style.animationDelay = -Math.random() * 18 + "s";
+  document.body.appendChild(s);
+}
+
+window.addEventListener("resize", resizePad);
+resizePad();
+nextWord();
+showQuestion();
+</script>
+</body>
+</html>
