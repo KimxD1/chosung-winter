@@ -6,50 +6,61 @@
 <title>겨울 초성 맞추기</title>
 <style>
   * { box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
   body {
     margin: 0; font-family: "Jua", "Malgun Gothic", sans-serif;
     background: linear-gradient(#e6f4ff, #c9e4fb); color: #1f3b5c;
-    display: flex; flex-direction: column; align-items: center; min-height: 100vh;
-    padding: 16px; user-select: none; -webkit-user-select: none;
+    display: flex; flex-direction: column; align-items: center;
+    height: 100vh; height: 100dvh;
+    padding: clamp(6px, 1.5vh, 16px) 16px; user-select: none; -webkit-user-select: none;
   }
-  h1 { margin: 4px 0 8px; font-size: 28px; }
+  body > * { flex: none; }
+  h1 { margin: 0 0 clamp(2px, .8vh, 8px); font-size: clamp(20px, 3.6vh, 28px); }
   .chosung {
-    font-size: min(72px, 10vw); letter-spacing: min(18px, 2vw); white-space: nowrap; font-weight: bold; color: #1e6fbf;
-    background: #fff; border-radius: 24px; padding: 8px min(32px, 4vw); margin: 8px 0;
+    font-size: min(72px, 10vw, 9vh); letter-spacing: min(18px, 2vw); white-space: nowrap;
+    font-weight: bold; color: #1e6fbf; line-height: 1.25;
+    background: #fff; border-radius: 24px; padding: clamp(2px, .6vh, 8px) min(32px, 4vw);
     box-shadow: 0 4px 0 #a9cdee; max-width: 92vw; text-align: center;
   }
-  .hint { font-size: 18px; margin-bottom: 8px; }
+  .hint { font-size: clamp(14px, 2.2vh, 18px); margin: clamp(4px, 1vh, 10px) 0 clamp(2px, .6vh, 8px); }
   #pad {
+    flex: 1 1 0; min-height: 90px;
     background: #fff; border: 4px dashed #7fb6e6; border-radius: 20px;
-    touch-action: none; width: min(92vw, 720px); height: 260px; cursor: crosshair;
+    touch-action: none; width: min(92vw, 720px); cursor: crosshair;
   }
-  .btns { display: flex; gap: 12px; margin: 14px 0; flex-wrap: wrap; justify-content: center; }
+  .btns { display: flex; gap: 10px; margin: clamp(6px, 1.4vh, 14px) 0; justify-content: center; width: min(92vw, 720px); }
   button {
-    font-size: 22px; padding: 12px 26px; border: none; border-radius: 16px;
+    font-size: clamp(16px, 2.8vh, 22px); padding: clamp(6px, 1.3vh, 12px) clamp(10px, 3vw, 26px);
+    border: none; border-radius: 16px; white-space: nowrap;
     cursor: pointer; font-family: inherit; box-shadow: 0 4px 0 rgba(0,0,0,.15);
   }
+  .btns button { flex: 0 1 auto; min-width: 0; }
+  @media (max-width: 520px) { .btns { gap: 6px; } .btns button { flex: 1 1 0; padding-left: 4px; padding-right: 4px; font-size: clamp(15px, 4.2vw, 18px); } }
   #checkBtn { background: #2e9e6b; color: #fff; }
   #clearBtn { background: #dcebf8; color: #1f3b5c; }
   #nextBtn  { background: #3b82c4; color: #fff; }
   #fsBtn {
-    position: fixed; top: 12px; right: 12px; z-index: 10;
-    font-size: 18px; padding: 8px 16px; background: #4a6a8c; color: #fff;
+    position: fixed; top: 10px; right: 10px; z-index: 10;
+    font-size: 16px; padding: 6px 12px; background: #4a6a8c; color: #fff;
   }
   #result {
-    width: min(92vw, 720px); background: #fff; border-radius: 20px; padding: 16px 20px;
-    font-size: 20px; min-height: 80px; text-align: center;
+    width: min(92vw, 720px); background: #fff; border-radius: 20px;
+    padding: clamp(6px, 1.2vh, 14px) 16px;
+    font-size: clamp(15px, 2.4vh, 20px); min-height: clamp(96px, 19vh, 150px); text-align: center;
+    display: flex; flex-direction: column; justify-content: center;
+    word-break: keep-all; overflow-wrap: anywhere;
   }
-  .ok { color: #2e9e6b; font-size: 34px; font-weight: bold; }
-  .no { color: #d9485f; font-size: 30px; font-weight: bold; }
-  .desc { margin-top: 10px; font-size: 22px; line-height: 1.5; }
-  .match { display: flex; justify-content: center; gap: 40px; font-size: 24px; margin-bottom: 8px; }
-  .match b { font-size: 30px; }
+  .ok { color: #2e9e6b; font-size: clamp(20px, 3.8vh, 32px); font-weight: bold; }
+  .no { color: #d9485f; font-size: clamp(18px, 3.4vh, 28px); font-weight: bold; }
+  .desc { margin-top: clamp(2px, .6vh, 8px); font-size: clamp(14px, 2.4vh, 20px); line-height: 1.4; }
+  .match { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 24px; font-size: clamp(16px, 2.6vh, 22px); margin-bottom: clamp(0px, .4vh, 6px); }
+  .match b { font-size: clamp(20px, 3.4vh, 28px); }
   .snow { position: fixed; top: -20px; color: #fff; pointer-events: none; z-index: 0;
     text-shadow: 0 0 4px rgba(120,170,220,.6); animation: fall linear infinite; }
   @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
   body > *:not(.snow) { position: relative; z-index: 1; }
   #fsBtn { position: fixed; }
-  @media (max-width: 520px) { body { padding-top: 60px; } }
+  @media (max-width: 520px) { body { padding-top: 48px; } }
 </style>
 </head>
 <body>
@@ -222,6 +233,8 @@ for (let i = 0; i < 24; i++) {
   document.body.appendChild(s);
 }
 
+// 화면 크기나 정답칸 크기가 바뀌면 글씨 칸도 다시 맞춰요
+new ResizeObserver(() => resizePad()).observe(pad);
 window.addEventListener("resize", resizePad);
 resizePad();
 nextWord();
